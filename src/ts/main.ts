@@ -20,6 +20,7 @@ import {
 } from './stats';
 import { Category, CustomQuest, Draw, Log, Quest, RareEvent, Rarity, Result, Settings } from './types';
 import { initClickTracking, track } from './analytics';
+import { MonthCalendar, createMonthCalendar } from './monthCalendar';
 import { initTextareas, autoGrow, renderMemoView } from './memo-ui';
 
 initClickTracking();
@@ -574,7 +575,21 @@ function logItem(l: Log, withEdit = false): HTMLElement {
   return item;
 }
 
+let recCalendar: MonthCalendar | null = null;
+
+/** やってみた日を月カレンダーに表示（記録の date = YYYY-MM-DD で数える） */
+function renderRecordCalendar(): void {
+  if (!recCalendar) recCalendar = createMonthCalendar($('rec-calendar'), { unit: '回', summaryLabel: 'やってみた日' });
+  const counts = new Map<string, number>();
+  state.logs.forEach((l) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(l.date)) return;
+    counts.set(l.date, (counts.get(l.date) ?? 0) + 1);
+  });
+  recCalendar.update(counts);
+}
+
 function renderRecord(): void {
+  renderRecordCalendar();
   const lv = levelOf(totalXp(state.logs, state.events));
   recLevel.textContent = `Lv.${lv.level}`;
   recTitle.textContent = lv.title;
